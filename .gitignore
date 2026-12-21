@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+
+# Environment files (solo se versionan los ejemplos)
+.env
+.env.*
+!.env.example
+
+# Build output
+dist/
+frontend/dist/
+backend/dist/
+*.tsbuildinfo
+
+# Database
+*.db
+*.db-journal
+
+# Scripts locales de operación, dumps de base de datos y setup del servidor (no se publican)
+scripts/
+
+# IDE / OS / logs
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*
+coverage/
+*.tgz
+.cache/

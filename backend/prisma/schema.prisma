@@ -1,0 +1,625 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Company {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  email     String?
+  phone     String?
+  address   String?
+  logo      String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  modules         CompanyModule[]
+  users           User[]
+  branches        Branch[]
+  services        Service[]
+  products        Product[]
+  providers       Provider[]
+  clients         Client[]
+  appointments    Appointment[]
+  purchaseOrders  PurchaseOrder[]
+  sales           Sale[]
+  inventoryMovements InventoryMovement[]
+  expenses        Expense[]
+  fiscalSettings  CompanySettings?
+  caiConfigs      CAIConfig[]
+  invoices        Invoice[]
+  invoiceLogs     InvoiceAuditLog[]
+  authLogs        AuthLog[]
+  employeeCreations EmployeeCreation[]
+  supportTickets  SupportTicket[]
+}
+
+model CompanyModule {
+  id        String  @id @default(cuid())
+  companyId String
+  moduleKey String
+  enabled   Boolean @default(true)
+
+  company Company @relation(fields: [companyId], references: [id])
+
+  @@unique([companyId, moduleKey])
+}
+
+model User {
+  id            String   @id @default(cuid())
+  companyId     String?
+  email         String   @unique
+  passwordHash  String
+  name          String
+  phone         String?
+  photo         String?
+  role          String   @default("profesional")
+  isActive      Boolean  @default(true)
+  trialEnabled  Boolean  @default(false)
+  trialEndsAt   DateTime?
+  refreshToken  String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  company          Company?         @relation(fields: [companyId], references: [id])
+  branchAssignments UserBranch[]
+  appointments     Appointment[]    @relation("ProfessionalAppointments")
+  sales            Sale[]
+  commissionRecords CommissionRecord[]
+  professional     Professional?
+  sessions         Session[]
+  authLogs         AuthLog[]
+  createdEmployees EmployeeCreation[] @relation("AdminCreations")
+  createdBy        EmployeeCreation[] @relation("CreatedEmployees")
+  passwordResets   PasswordReset[]
+  supportTickets   SupportTicket[]
+  supportReplies   SupportReply[]
+}
+
+model UserBranch {
+  id       String @id @default(cuid())
+  userId   String
+  branchId String
+
+  user   User   @relation(fields: [userId], references: [id])
+  branch Branch @relation(fields: [branchId], references: [id])
+
+  @@unique([userId, branchId])
+}
+
+model Branch {
+  id          String   @id @default(cuid())
+  companyId   String
+  name        String
+  address     String?
+  phone       String?
+  email       String?
+  schedule    String?
+  latitude        Float?
+  longitude       Float?
+  whatsappPhone   String?
+  whatsappEnabled Boolean  @default(false)
+  whatsappTemplate String?
+  isActive        Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  company           Company           @relation(fields: [companyId], references: [id])
+  userAssignments   UserBranch[]
+  professionals     Professional[]
+  appointments      Appointment[]
+  branchServices    BranchService[]
+  purchaseOrders    PurchaseOrder[]
+  inventoryMovements InventoryMovement[]
+  sales             Sale[]
+  expenses          Expense[]
+}
+
+model Professional {
+  id             String   @id @default(cuid())
+  branchId       String
+  userId         String?  @unique
+  name           String
+  email          String?
+  phone          String?
+  photo          String?
+  commissionType String   @default("percentage")
+  commissionValue Float   @default(0)
+  isActive       Boolean  @default(true)
+  schedule       String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  branch       Branch        @relation(fields: [branchId], references: [id])
+  user         User?         @relation(fields: [userId], references: [id])
+  appointments Appointment[]
+  blocks       ProfessionalBlock[]
+}
+
+model ProfessionalBlock {
+  id             String   @id @default(cuid())
+  professionalId String
+  dayOfWeek      Int
+  startTime      String
+  endTime        String
+
+  professional Professional @relation(fields: [professionalId], references: [id])
+}
+
+model Service {
+  id             String   @id @default(cuid())
+  companyId      String
+  name           String
+  description    String?
+  duration       Int
+  price          Float
+  commissionType String   @default("percentage")
+  commissionValue Float   @default(0)
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  company               Company              @relation(fields: [companyId], references: [id])
+  branchServices        BranchService[]
+  appointmentServices   AppointmentService[]
+  saleItems             SaleItem[]
+}
+
+model BranchService {
+  id        String  @id @default(cuid())
+  branchId  String
+  serviceId String
+  isActive  Boolean @default(true)
+
+  branch  Branch  @relation(fields: [branchId], references: [id])
+  service Service @relation(fields: [serviceId], references: [id])
+
+  @@unique([branchId, serviceId])
+}
+
+model Client {
+  id          String   @id @default(cuid())
+  companyId   String
+  name        String
+  email       String?
+  phone       String?
+  address     String?
+  notes       String?
+  birthDate   DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  company       Company       @relation(fields: [companyId], references: [id])
+  appointments  Appointment[]
+  sales         Sale[]
+}
+
+model Appointment {
+  id            String   @id @default(cuid())
+  companyId     String
+  branchId      String
+  professionalId String
+  clientId      String?
+  clientName    String
+  clientPhone   String?
+  clientEmail   String?
+  date          DateTime
+  startTime     String
+  endTime       String
+  status        String   @default("pending_payment")
+  notes         String?
+  depositAmount Float?
+  paymentStatus String   @default("unpaid")
+  clientType    String   @default("guest")
+  guestToken    String?
+  createdById   String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  company      Company      @relation(fields: [companyId], references: [id])
+  branch       Branch       @relation(fields: [branchId], references: [id])
+  professional Professional @relation(fields: [professionalId], references: [id])
+  client       Client?      @relation(fields: [clientId], references: [id])
+  createdBy    User?        @relation("ProfessionalAppointments", fields: [createdById], references: [id])
+  services     AppointmentService[]
+  commissions  CommissionRecord[]
+  payments     Payment[]
+}
+
+model Payment {
+  id                    String   @id @default(cuid())
+  appointmentId         String   @map("appointment_id")
+  amount                Float
+  method                String
+  status                String
+  stripePaymentIntentId String?  @map("stripe_payment_intent_id")
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id])
+
+  @@map("payments")
+}
+
+model AppointmentService {
+  id            String  @id @default(cuid())
+  appointmentId String
+  serviceId     String
+  price         Float
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id])
+  service     Service     @relation(fields: [serviceId], references: [id])
+}
+
+model Product {
+  id            String   @id @default(cuid())
+  companyId     String
+  name          String
+  description   String?
+  sku           String?
+  salePrice     Float
+  costPrice     Float?
+  stock         Float    @default(0)
+  stockMin      Float    @default(0)
+  unit          String   @default("unidad")
+  visibleOnline Boolean  @default(true)
+  commissionType String  @default("percentage")
+  commissionValue Float  @default(0)
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  company             Company              @relation(fields: [companyId], references: [id])
+  providerProducts    ProviderProduct[]
+  saleItems           SaleItem[]
+  inventoryMovements  InventoryMovement[]
+  purchaseOrderItems  PurchaseOrderItem[]
+}
+
+model Provider {
+  id        String   @id @default(cuid())
+  companyId String
+  name      String
+  email     String?
+  phone     String?
+  address   String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  company           Company            @relation(fields: [companyId], references: [id])
+  providerProducts  ProviderProduct[]
+  purchaseOrders    PurchaseOrder[]
+}
+
+model ProviderProduct {
+  id          String @id @default(cuid())
+  providerId  String
+  productId   String
+  purchasePrice Float
+
+  provider Provider @relation(fields: [providerId], references: [id])
+  product  Product  @relation(fields: [productId], references: [id])
+
+  @@unique([providerId, productId])
+}
+
+model PurchaseOrder {
+  id            String   @id @default(cuid())
+  companyId     String
+  providerId    String
+  branchId      String?
+  status        String   @default("pending")
+  total         Float    @default(0)
+  notes         String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  company  Company           @relation(fields: [companyId], references: [id])
+  provider Provider          @relation(fields: [providerId], references: [id])
+  branch   Branch?           @relation(fields: [branchId], references: [id])
+  items    PurchaseOrderItem[]
+}
+
+model PurchaseOrderItem {
+  id              String @id @default(cuid())
+  purchaseOrderId String
+  productId       String
+  quantity        Float
+  unitPrice       Float
+  total           Float
+
+  purchaseOrder PurchaseOrder @relation(fields: [purchaseOrderId], references: [id])
+  product       Product       @relation(fields: [productId], references: [id])
+}
+
+model InventoryMovement {
+  id        String   @id @default(cuid())
+  companyId String
+  branchId  String?
+  productId String
+  type      String
+  quantity  Float
+  reason    String?
+  reference String?
+  createdAt DateTime @default(now())
+
+  company Company @relation(fields: [companyId], references: [id])
+  branch  Branch? @relation(fields: [branchId], references: [id])
+  product Product @relation(fields: [productId], references: [id])
+}
+
+model Sale {
+  id          String   @id @default(cuid())
+  companyId   String
+  branchId    String?
+  clientId    String?
+  userId      String?
+  items       String?
+  total       Float
+  paymentMethod String
+  status      String   @default("completed")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  company      Company      @relation(fields: [companyId], references: [id])
+  branch       Branch?      @relation(fields: [branchId], references: [id])
+  client       Client?      @relation(fields: [clientId], references: [id])
+  user         User?        @relation(fields: [userId], references: [id])
+  itemsDetail  SaleItem[]
+  commissions  CommissionRecord[]
+  invoice      Invoice?
+}
+
+model SaleItem {
+  id        String  @id @default(cuid())
+  saleId    String
+  productId String?
+  serviceId String?
+  quantity  Float   @default(1)
+  unitPrice Float
+  total     Float
+
+  sale    Sale     @relation(fields: [saleId], references: [id])
+  product Product? @relation(fields: [productId], references: [id])
+  service Service? @relation(fields: [serviceId], references: [id])
+}
+
+model CommissionRecord {
+  id           String   @id @default(cuid())
+  userId       String
+  saleId       String?
+  appointmentId String?
+  amount       Float
+  type         String
+  status       String   @default("pending")
+  createdAt    DateTime @default(now())
+
+  user        User         @relation(fields: [userId], references: [id])
+  sale        Sale?        @relation(fields: [saleId], references: [id])
+  appointment Appointment? @relation(fields: [appointmentId], references: [id])
+}
+
+model Expense {
+  id        String   @id @default(cuid())
+  companyId String
+  branchId  String?
+  description String
+  amount    Float
+  category  String
+  date      DateTime @default(now())
+  createdAt DateTime @default(now())
+
+  company Company @relation(fields: [companyId], references: [id])
+  branch  Branch? @relation(fields: [branchId], references: [id])
+}
+
+model CompanySettings {
+  id             Int      @id @default(autoincrement())
+  companyId      String   @unique
+  businessName   String
+  rtn            String
+  commercialName String?
+  fiscalAddress  String
+  phone          String
+  email          String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id])
+}
+
+model CAIConfig {
+  id             Int      @id @default(autoincrement())
+  companyId      String
+  caiCode        String   @unique
+  rangeStart     Int
+  rangeEnd       Int
+  expirationDate DateTime
+  isActive       Boolean  @default(false)
+  currentCorrelative Int  @default(0)
+  createdAt      DateTime @default(now())
+
+  company Company @relation(fields: [companyId], references: [id])
+
+  @@index([companyId])
+}
+
+model Invoice {
+  id              Int      @id @default(autoincrement())
+  companyId       String
+  saleId          String   @unique
+  invoiceNumber   String   @unique
+  correlative     Int
+  caiCode         String
+  issueDate       DateTime @default(now())
+  customerName    String
+  customerRtn     String?
+  subtotalExempt  Float    @default(0)
+  subtotalTaxable15 Float  @default(0)
+  subtotalTaxable18 Float  @default(0)
+  isv15           Float    @default(0)
+  isv18           Float    @default(0)
+  total           Float
+  status          String   @default("active")
+  cancelledAt     DateTime?
+  cancelReason    String?
+  pdfPath         String?
+  createdAt       DateTime @default(now())
+
+  sale        Sale             @relation(fields: [saleId], references: [id])
+  company     Company          @relation(fields: [companyId], references: [id])
+  items       InvoiceItem[]
+  creditNote  Invoice?         @relation("CreditNote")
+  originalInvoice Invoice?     @relation("CreditNote", fields: [originalInvoiceId], references: [id])
+  originalInvoiceId Int?       @unique
+
+  @@index([companyId])
+  @@index([issueDate])
+}
+
+model InvoiceItem {
+  id          Int    @id @default(autoincrement())
+  invoiceId   Int
+  description String
+  quantity    Int
+  unitPrice   Float
+  taxRate     Int
+  subtotal    Float
+  taxAmount   Float
+  total       Float
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id])
+
+  @@index([invoiceId])
+}
+
+model MagicLink {
+  id        String   @id @default(cuid())
+  email     String
+  token     String   @unique
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model PasswordReset {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model InvoiceAuditLog {
+  id        Int      @id @default(autoincrement())
+  companyId String
+  invoiceId Int?
+  action    String
+  userId    String
+  userName  String
+  ipAddress String?
+  details   String?
+  createdAt DateTime @default(now())
+
+  company Company @relation(fields: [companyId], references: [id])
+
+  @@index([companyId])
+  @@index([invoiceId])
+  @@index([createdAt])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  userId       String
+  token        String   @unique
+  refreshToken String?  @unique
+  createdAt    DateTime @default(now())
+  expiresAt    DateTime
+  lastActiveAt DateTime @default(now())
+  ipAddress    String?
+  userAgent    String?
+  isActive     Boolean  @default(true)
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([isActive])
+}
+
+model AuthLog {
+  id        String   @id @default(cuid())
+  userId    String
+  companyId String?
+  action    String
+  timestamp DateTime @default(now())
+  ipAddress String?
+  userAgent String?
+  sessionId String?
+
+  user    User     @relation(fields: [userId], references: [id])
+  company Company? @relation(fields: [companyId], references: [id])
+
+  @@index([userId])
+  @@index([timestamp])
+  @@index([action])
+}
+
+model EmployeeCreation {
+  id            String   @id @default(cuid())
+  adminUserId   String
+  createdUserId String   @unique
+  companyId     String
+  role          String
+  createdAt     DateTime @default(now())
+
+  adminUser   User    @relation("AdminCreations", fields: [adminUserId], references: [id])
+  createdUser User    @relation("CreatedEmployees", fields: [createdUserId], references: [id])
+  company     Company @relation(fields: [companyId], references: [id])
+
+  @@index([adminUserId])
+  @@index([companyId])
+}
+
+model SupportTicket {
+  id          String   @id @default(cuid())
+  companyId   String
+  userId      String?
+  subject     String
+  description String
+  category    String   @default("general")
+  priority    String   @default("medium")
+  status      String   @default("open")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  company Company          @relation(fields: [companyId], references: [id])
+  user    User?            @relation(fields: [userId], references: [id])
+  replies SupportReply[]
+
+  @@index([companyId])
+  @@index([userId])
+  @@index([status])
+}
+
+model SupportReply {
+  id         String   @id @default(cuid())
+  ticketId   String
+  userId     String
+  message    String
+  isInternal Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  ticket SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  user   User          @relation(fields: [userId], references: [id])
+
+  @@index([ticketId])
+}

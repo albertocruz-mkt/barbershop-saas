@@ -1,0 +1,12 @@
+# ============================================
+# PRODUCTION OVERRIDE - Contabo VPS (sin dominio)
+# Uso: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+# ============================================
+
+services:
+  db:
+    ports: []  # Sin acceso externo a PostgreSQL en producción
+
+  backend:
+    env_file:
+      - .env.production
